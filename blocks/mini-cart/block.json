@@ -1,0 +1,15 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "zestcart/mini-cart",
+	"title": "Mini cart",
+	"category": "zestcart",
+	"icon": "cart",
+	"description": "Cart icon with item count, for your header.",
+	"keywords": [ "shop", "basket", "header", "zestcart" ],
+	"textdomain": "zestcart",
+	"supports": { "html": false, "interactivity": true, "color": { "text": true } },
+	"editorScript": "zestcart-blocks-editor",
+	"style": "zestcart-store",
+	"viewScriptModule": "@zestcart/store"
+}

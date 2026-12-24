@@ -1,0 +1,170 @@
+/* Reports (Dashboard → Reports). Chart colours are validated for both themes:
+   #4d7c0f on the light surface, #65a30d on the dark one (brand-500 dark is too light for a fill). */
+.zc-root {
+	--zc-chart-1: #4d7c0f;
+}
+
+body[data-zc-theme="dark"] .zc-root {
+	--zc-chart-1: #65a30d;
+}
+
+.zc-report-bar {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.zc-report-bar__filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+.zc-report-bar__filters .zc-field {
+	margin: 0;
+}
+
+.zc-report-range {
+	margin: -4px 0 0;
+}
+
+.zc-chart {
+	position: relative;
+	width: 100%;
+	overflow: hidden;
+}
+
+.zc-chart svg {
+	display: block;
+}
+
+.zc-chart__grid {
+	stroke: var(--zc-border);
+	stroke-width: 1;
+	shape-rendering: crispEdges;
+}
+
+.zc-chart__base {
+	stroke: var(--zc-border-strong);
+	stroke-width: 1;
+	shape-rendering: crispEdges;
+}
+
+.zc-chart__tick,
+.zc-chart__peak {
+	fill: var(--zc-text-subtle);
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+}
+
+.zc-chart__peak {
+	fill: var(--zc-text-muted);
+	font-weight: 600;
+}
+
+.zc-chart__col {
+	fill: var(--zc-chart-1);
+	transition: opacity var(--zc-fast) var(--zc-ease);
+}
+
+.zc-chart:hover .zc-chart__col:not(.is-hover) {
+	opacity: 0.45;
+}
+
+.zc-chart__hit {
+	fill: transparent;
+	cursor: default;
+}
+
+.zc-chart__tip {
+	position: absolute;
+	transform: translate(-50%, -100%);
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	padding: 6px 10px;
+	border: 1px solid var(--zc-border);
+	border-radius: var(--zc-radius-sm);
+	background: var(--zc-surface);
+	box-shadow: var(--zc-shadow);
+	color: var(--zc-text);
+	font-size: var(--zc-text-sm);
+	white-space: nowrap;
+	pointer-events: none;
+}
+
+.zc-chart__tip span {
+	color: var(--zc-text-muted);
+	font-size: var(--zc-text-xs);
+}
+
+.zc-delta {
+	display: inline-flex;
+	gap: 3px;
+	align-items: center;
+	font-weight: 600;
+}
+
+.zc-delta.is-good {
+	color: var(--zc-success);
+}
+
+.zc-delta.is-bad {
+	color: var(--zc-danger);
+}
+
+.zc-delta .zc-muted {
+	font-weight: 400;
+}
+
+.zc-share {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+}
+
+.zc-share__track {
+	flex: 1;
+	height: 6px;
+	border-radius: 3px;
+	background: var(--zc-surface-sunken);
+	overflow: hidden;
+}
+
+.zc-share__track span {
+	display: block;
+	height: 100%;
+	border-radius: 3px;
+	background: var(--zc-chart-1);
+}
+
+.zc-share__value {
+	min-width: 3.2em;
+	color: var(--zc-text-muted);
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+}
+
+@media (max-width: 782px) {
+	.zc-report-bar__filters {
+		width: 100%;
+	}
+}
+
+.zc-report-table th,
+.zc-report-table td {
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.zc-profit-note {
+	display: block;
+	font-size: var(--zc-text-xs, 12px);
+}
+
+.zc-root .zc-profit-loss {
+	color: var(--zc-danger-strong);
+}

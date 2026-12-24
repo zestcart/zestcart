@@ -1,0 +1,135 @@
+/* Plugins / Themes without the Add-on Manager. */
+.zc-addons-steps {
+	display: grid;
+	gap: var(--zc-space-3);
+	margin: 0;
+	padding-inline-start: 1.25rem;
+}
+
+.zc-addons-steps a {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.zc-addons-note {
+	margin-top: var(--zc-space-4);
+}
+
+/* The zestcart.io catalog (browse only). */
+.zc-showcase-filters {
+	display: grid;
+	gap: var(--zc-space-3);
+}
+
+.zc-showcase-filters .zc-field {
+	max-width: 420px;
+	margin: 0;
+}
+
+.zc-showcase-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+	gap: 16px;
+}
+
+.zc-showcase-card {
+	display: flex;
+	flex-direction: column;
+	overflow: hidden;
+	border: 1px solid var(--zc-border);
+	border-radius: var(--zc-radius-lg);
+	background: var(--zc-surface);
+}
+
+.zc-showcase-card__media {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 96px;
+	border-bottom: 1px solid var(--zc-border);
+	background: var(--zc-surface-sunken);
+	color: var(--zc-text-subtle);
+}
+
+.zc-showcase-card__media img {
+	width: 56px;
+	height: 56px;
+	border-radius: var(--zc-radius);
+	object-fit: contain;
+}
+
+.zc-showcase-card.is-theme .zc-showcase-card__media {
+	height: auto;
+	aspect-ratio: 4 / 3;
+}
+
+.zc-showcase-card.is-theme .zc-showcase-card__media img {
+	width: 100%;
+	height: 100%;
+	border-radius: 0;
+	object-fit: cover;
+}
+
+.zc-showcase-card__body {
+	flex: 1;
+	padding: 14px 16px 8px;
+}
+
+.zc-showcase-card__title {
+	display: flex;
+	gap: 8px;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.zc-showcase-card__title h3 {
+	margin: 0;
+	font-size: var(--zc-text-md, 15px);
+	font-weight: 600;
+}
+
+.zc-showcase-card__summary {
+	margin: 6px 0;
+	color: var(--zc-text-muted);
+	font-size: var(--zc-text-sm);
+	line-height: 1.45;
+}
+
+.zc-showcase-card__foot {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+	padding: 10px 16px 14px;
+}
+
+.zc-showcase-card__price {
+	margin-inline-end: auto;
+	font-size: var(--zc-text-sm);
+}
+
+.zc-showcase-manager > summary {
+	display: flex;
+	gap: 10px;
+	align-items: center;
+	padding: 14px 16px;
+	cursor: pointer;
+	list-style: none;
+}
+
+.zc-showcase-manager > summary::-webkit-details-marker {
+	display: none;
+}
+
+.zc-showcase-note {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
+
+.zc-showcase-turn-on > div:empty {
+	display: none;
+}
+.zc-addons-steps__action{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:8px 0 4px}

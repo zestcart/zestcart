@@ -1,0 +1,24 @@
+{
+	"name": "zestcart",
+	"version": "0.1.20",
+	"private": true,
+	"description": "ZestCart admin app and UI kit",
+	"license": "GPL-2.0-or-later",
+	"scripts": {
+		"build": "wp-scripts build && npm run -s build:rtl",
+		"start": "wp-scripts start",
+		"size": "node bin/check-size.mjs",
+		"docs:hooks": "node bin/hooks-reference.mjs",
+		"docs:rest": "wp eval-file bin/rest-reference.php --path=${WP_PATH:-../zestcart-wp}",
+		"build:rtl": "rtlcss assets/store/store.css assets/store/store-rtl.css --silent",
+		"i18n:check": "node bin/i18n-check.mjs .",
+		"i18n:pot": "wp i18n make-pot . languages/zestcart.pot --slug=zestcart --domain=zestcart --exclude=node_modules,vendor,build,tests,examples,docs,bin,assets/build,assets/src/admin/screens/UiKit.js"
+	},
+	"dependencies": {
+		"lucide-react": "0.460.0"
+	},
+	"devDependencies": {
+		"@babel/runtime": "^7.26.0",
+		"@wordpress/scripts": "30.6.0"
+	}
+}

@@ -1,0 +1,15 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "zestcart/account",
+	"title": "My account",
+	"category": "zestcart",
+	"icon": "admin-users",
+	"description": "Log in, create an account, see past orders and manage saved addresses.",
+	"keywords": [ "login", "register", "orders", "zestcart" ],
+	"textdomain": "zestcart",
+	"supports": { "html": false, "align": [ "wide" ], "interactivity": true, "multiple": false },
+	"editorScript": "zestcart-blocks-editor",
+	"style": "zestcart-store",
+	"viewScriptModule": "@zestcart/store"
+}

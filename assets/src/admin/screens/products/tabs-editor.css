@@ -1,0 +1,57 @@
+/* Loaded with TabsEditor: the product editor and Settings → General → Product page. */
+/* Product page tabs editor (product editor and Settings). */
+.zc-tabs-editor {
+	display: flex;
+	flex-direction: column;
+	gap: var(--zc-space-4);
+}
+
+.zc-tabs-editor__item {
+	display: flex;
+	flex-direction: column;
+	gap: var(--zc-space-3);
+	margin: 0;
+	padding: var(--zc-space-4);
+	border: 1px solid var(--zc-border);
+	border-radius: var(--zc-radius);
+	background: var(--zc-surface-sunken);
+}
+
+.zc-tabs-editor__head {
+	display: flex;
+	align-items: flex-end;
+	gap: var(--zc-space-2);
+}
+
+.zc-tabs-editor__head > :first-child {
+	flex: 1;
+	min-width: 0;
+}
+
+.zc-tabs-editor__tools {
+	display: flex;
+	gap: 2px;
+	padding-bottom: 4px;
+}
+
+/* Settings → Product page: share link choices. */
+.zc-share-choices {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+	gap: var(--zc-space-2) var(--zc-space-4);
+	margin-top: var(--zc-space-2);
+}
+
+.zc-share-choice {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--zc-space-2);
+	cursor: pointer;
+}
+
+fieldset.zc-field {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}

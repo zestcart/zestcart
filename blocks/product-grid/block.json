@@ -1,0 +1,24 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "zestcart/product-grid",
+	"title": "Product grid",
+	"category": "zestcart",
+	"icon": "grid-view",
+	"description": "Your active products in a grid, with paging. Show one category or tag, or all with links to each category.",
+	"keywords": [ "shop", "products", "store", "zestcart" ],
+	"textdomain": "zestcart",
+	"attributes": {
+		"columns": { "type": "number", "default": 3 },
+		"perPage": { "type": "number", "default": 12 },
+		"orderBy": { "type": "string", "default": "created_at", "enum": [ "created_at", "name", "price" ] },
+		"category": { "type": "string", "default": "" },
+		"tag": { "type": "string", "default": "" },
+		"brand": { "type": "string", "default": "" },
+		"showCategories": { "type": "boolean", "default": true },
+		"ignorePage": { "type": "boolean", "default": false }
+	},
+	"supports": { "html": false, "align": [ "wide", "full" ], "spacing": { "margin": true } },
+	"editorScript": "zestcart-blocks-editor",
+	"style": "zestcart-store"
+}

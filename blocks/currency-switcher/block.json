@@ -1,0 +1,15 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "zestcart/currency-switcher",
+	"title": "Currency switcher",
+	"category": "zestcart",
+	"icon": "money-alt",
+	"description": "Lets shoppers see prices and pay in another currency. Add currencies in ZestCart → Settings → General.",
+	"keywords": [ "currency", "money", "switch", "zestcart" ],
+	"textdomain": "zestcart",
+	"supports": { "html": false, "interactivity": true, "color": { "text": true } },
+	"editorScript": "zestcart-blocks-editor",
+	"style": "zestcart-store",
+	"viewScriptModule": "@zestcart/store"
+}

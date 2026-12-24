@@ -1,0 +1,117 @@
+/* Settings → Webhooks */
+.zc-webhooks {
+	margin: 0 0 var(--zc-space-4);
+	padding: 0;
+	list-style: none;
+}
+
+.zc-webhooks__item {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--zc-space-3);
+	align-items: center;
+	justify-content: space-between;
+	margin: 0;
+	padding: var(--zc-space-4) 0;
+	border-top: 1px solid var(--zc-border);
+}
+
+.zc-webhooks__item:first-child {
+	border-top: 0;
+}
+
+.zc-webhooks__main {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+	min-width: 0;
+}
+
+.zc-webhooks__url {
+	overflow-wrap: anywhere;
+}
+
+.zc-webhook-topics {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: var(--zc-space-4);
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.zc-webhook-topics legend {
+	margin-bottom: var(--zc-space-2);
+}
+
+.zc-webhook-topics__group {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.zc-webhook-check {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	align-items: baseline;
+	cursor: pointer;
+}
+
+.zc-webhook-check code {
+	flex-basis: 100%;
+	margin-left: 22px;
+	background: none;
+}
+
+.zc-webhook-stack {
+	display: flex;
+	flex-direction: column;
+	gap: var(--zc-space-2);
+}
+
+.zc-webhook-secret {
+	padding: 4px 8px;
+	border-radius: var(--zc-radius-sm);
+	background: var(--zc-bg);
+	font-size: var(--zc-text-sm);
+	overflow-wrap: anywhere;
+}
+
+.zc-webhook-log {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.zc-webhook-log > li {
+	padding: var(--zc-space-3) 0;
+	border-top: 1px solid var(--zc-border);
+}
+
+.zc-webhook-log > li:first-child {
+	border-top: 0;
+}
+
+.zc-webhook-log__row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--zc-space-3);
+	align-items: center;
+}
+
+.zc-webhook-log__row > .zc-row {
+	margin-left: auto;
+}
+
+.zc-webhook-code {
+	max-height: 260px;
+	margin: 0;
+	padding: var(--zc-space-3);
+	overflow: auto;
+	border-radius: var(--zc-radius-sm);
+	background: var(--zc-bg);
+	font-size: 12px;
+	white-space: pre-wrap;
+	word-break: break-word;
+}

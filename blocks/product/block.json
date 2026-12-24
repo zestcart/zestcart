@@ -1,0 +1,18 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "zestcart/product",
+	"title": "Product",
+	"category": "zestcart",
+	"icon": "products",
+	"description": "The product being viewed: images, price, options and Add to cart. Used on /product/ pages.",
+	"keywords": [ "shop", "product", "add to cart", "zestcart" ],
+	"textdomain": "zestcart",
+	"attributes": {
+		"productId": { "type": "number", "default": 0 }
+	},
+	"supports": { "html": false, "align": [ "wide", "full" ], "interactivity": true, "multiple": false },
+	"editorScript": "zestcart-blocks-editor",
+	"style": "zestcart-store",
+	"viewScriptModule": "@zestcart/store"
+}

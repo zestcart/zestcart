@@ -12,6 +12,7 @@ namespace ZestCart\Reports;
 use DateTimeImmutable;
 use ZestCart\Orders\OrderStatus;
 use ZestCart\Support\Currencies;
+use ZestCart\Support\Sql;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -83,25 +84,38 @@ final class Reports {
 	 * The `status IN (…)` list, already escaped.
 	 */
 	private static function counted_sql(): string {
-		return "'" . implode( "','", array_map( 'esc_sql', OrderStatus::counted() ) ) . "'";
+		return Sql::marks( OrderStatus::counted(), '%s' );
 	}
 
 	/**
-	 * SQL for the bucket a stored UTC time falls in.
+	 * The values for counted_sql()'s placeholders, followed by $more.
+	 *
+	 * @param int   $times How many times the list appears in the query.
+	 * @param mixed ...$more Values for the placeholders after it.
+	 * @return list<mixed>
+	 */
+	private static function counted_args( int $times, ...$more ): array {
+		$statuses = Sql::values( OrderStatus::counted(), '%s' );
+		return array_merge( ...array_merge( array_fill( 0, $times, $statuses ), array( $more ) ) );
+	}
+
+	/**
+	 * SQL for the bucket a stored UTC time falls in, with placeholders, and their values.
 	 *
 	 * @param string $interval day|week|month.
 	 * @param int    $offset   Seconds from UTC.
 	 * @param string $column   Column.
+	 * @return array{0: string, 1: list<int|string>}
 	 */
-	private static function bucket_sql( string $interval, int $offset, string $column ): string {
-		$local = sprintf( 'DATE_ADD(%s, INTERVAL %d SECOND)', $column, $offset );
+	private static function bucket_sql( string $interval, int $offset, string $column ): array {
+		$local = $column . ' + INTERVAL %d SECOND'; // $column is one of ours, never input.
 		if ( 'month' === $interval ) {
-			return "DATE_FORMAT($local, '%Y-%m-01')";
+			return array( "DATE_FORMAT($local, %s)", array( $offset, '%Y-%m-01' ) );
 		}
 		if ( 'week' === $interval ) {
-			return "DATE_SUB(DATE($local), INTERVAL WEEKDAY($local) DAY)"; // Weeks start on Monday.
+			return array( "DATE_SUB(DATE($local), INTERVAL WEEKDAY($local) DAY)", array( $offset, $offset ) ); // Weeks start on Monday.
 		}
-		return "DATE($local)";
+		return array( "DATE($local)", array( $offset ) );
 	}
 
 	/**
@@ -166,14 +180,13 @@ final class Reports {
 		global $wpdb;
 		$p  = $wpdb->prefix;
 		$in = self::counted_sql();
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- our own tables; statuses are constants.
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- table names and placeholders only (Sql::marks); every value is passed to prepare().
 		$orders = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT currency, COUNT(*) AS n, SUM(total / exchange_rate) AS total, SUM(tax_total / exchange_rate) AS tax,
 				 SUM(shipping_total / exchange_rate) AS shipping, SUM(discount_total / exchange_rate) AS discount, SUM(refunded_total / exchange_rate) AS refunds
 				 FROM {$p}zestcart_orders WHERE status IN ($in) AND created_at BETWEEN %s AND %s GROUP BY currency",
-				$start,
-				$end
+				self::counted_args( 1, $start, $end )
 			),
 			ARRAY_A
 		);
@@ -183,8 +196,7 @@ final class Reports {
 				 SUM((i.subtotal - i.discount_total - IF(o.prices_include_tax = 1, i.tax_total, 0)) / o.exchange_rate) AS goods
 				 FROM {$p}zestcart_order_items i JOIN {$p}zestcart_orders o ON o.id = i.order_id
 				 WHERE i.type = 'product' AND o.status IN ($in) AND o.created_at BETWEEN %s AND %s GROUP BY o.currency",
-				$start,
-				$end
+				self::counted_args( 1, $start, $end )
 			),
 			ARRAY_A
 		);
@@ -214,17 +226,16 @@ final class Reports {
 	 */
 	public static function sales( array $r ): array {
 		global $wpdb;
-		$p      = $wpdb->prefix;
-		$in     = self::counted_sql();
-		$bucket = self::bucket_sql( $r['interval'], (int) $r['offset'], 'o.created_at' );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared
+		$p                        = $wpdb->prefix;
+		$in                       = self::counted_sql();
+		[ $bucket, $bucket_args ] = self::bucket_sql( $r['interval'], (int) $r['offset'], 'o.created_at' );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- table names and placeholders only (Sql::marks); every value is passed to prepare().
 		$orders = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT $bucket AS b, o.currency, COUNT(*) AS n, SUM(o.total / o.exchange_rate) AS total, SUM(o.tax_total / o.exchange_rate) AS tax,
 				 SUM(o.shipping_total / o.exchange_rate) AS shipping, SUM(o.discount_total / o.exchange_rate) AS discount, SUM(o.refunded_total / o.exchange_rate) AS refunds
 				 FROM {$p}zestcart_orders o WHERE o.status IN ($in) AND o.created_at BETWEEN %s AND %s GROUP BY b, o.currency",
-				$r['start'],
-				$r['end']
+				array_merge( $bucket_args, self::counted_args( 1, $r['start'], $r['end'] ) )
 			),
 			ARRAY_A
 		);
@@ -234,8 +245,7 @@ final class Reports {
 				 SUM((i.subtotal - i.discount_total - IF(o.prices_include_tax = 1, i.tax_total, 0)) / o.exchange_rate) AS goods
 				 FROM {$p}zestcart_order_items i JOIN {$p}zestcart_orders o ON o.id = i.order_id
 				 WHERE i.type = 'product' AND o.status IN ($in) AND o.created_at BETWEEN %s AND %s GROUP BY b, o.currency",
-				$r['start'],
-				$r['end']
+				array_merge( $bucket_args, self::counted_args( 1, $r['start'], $r['end'] ) )
 			),
 			ARRAY_A
 		);
@@ -287,7 +297,7 @@ final class Reports {
 		global $wpdb;
 		$p  = $wpdb->prefix;
 		$in = self::counted_sql();
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- table names and placeholders only (Sql::marks); every value is passed to prepare().
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT i.product_id, o.currency, MAX(i.name) AS name, MAX(pr.sku) AS sku, MAX(pr.name) AS current_name, SUM(i.quantity) AS units,
@@ -295,8 +305,7 @@ final class Reports {
 				 FROM {$p}zestcart_order_items i JOIN {$p}zestcart_orders o ON o.id = i.order_id LEFT JOIN {$p}zestcart_products pr ON pr.id = i.product_id
 				 WHERE i.type = 'product' AND o.status IN ($in) AND o.created_at BETWEEN %s AND %s
 				 GROUP BY i.product_id, o.currency",
-				$r['start'],
-				$r['end']
+				self::counted_args( 1, $r['start'], $r['end'] )
 			),
 			ARRAY_A
 		);
@@ -355,7 +364,7 @@ final class Reports {
 		$p     = $wpdb->prefix;
 		$in    = self::counted_sql();
 		$goods = '(i.subtotal - i.discount_total - IF(o.prices_include_tax = 1, i.tax_total, 0)) / o.exchange_rate';
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- table names and placeholders only (Sql::marks); every value is passed to prepare().
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT i.product_id, o.currency, MAX(i.name) AS name, MAX(pr.sku) AS sku, MAX(pr.name) AS current_name,
@@ -365,8 +374,7 @@ final class Reports {
 				 FROM {$p}zestcart_order_items i JOIN {$p}zestcart_orders o ON o.id = i.order_id LEFT JOIN {$p}zestcart_products pr ON pr.id = i.product_id
 				 WHERE i.type = 'product' AND o.status IN ($in) AND o.created_at BETWEEN %s AND %s
 				 GROUP BY i.product_id, o.currency",
-				$r['start'],
-				$r['end']
+				self::counted_args( 1, $r['start'], $r['end'] )
 			),
 			ARRAY_A
 		);
@@ -437,14 +445,13 @@ final class Reports {
 		global $wpdb;
 		$p  = $wpdb->prefix;
 		$in = self::counted_sql();
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- table names and placeholders only (Sql::marks); every value is passed to prepare().
 		$rows  = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT LOWER(o.email) AS email, o.currency, COUNT(*) AS orders, SUM((o.total - o.refunded_total) / o.exchange_rate) AS spent, MAX(o.created_at) AS last_at
 				 FROM {$p}zestcart_orders o WHERE o.status IN ($in) AND o.created_at BETWEEN %s AND %s AND o.email <> ''
 				 GROUP BY LOWER(o.email), o.currency",
-				$r['start'],
-				$r['end']
+				self::counted_args( 1, $r['start'], $r['end'] )
 			),
 			ARRAY_A
 		);
@@ -454,8 +461,7 @@ final class Reports {
 				 WHERE status IN ($in) AND email <> '' AND LOWER(email) IN (
 					SELECT DISTINCT LOWER(email) FROM {$p}zestcart_orders WHERE status IN ($in) AND created_at BETWEEN %s AND %s
 				 ) GROUP BY LOWER(email)",
-				$r['start'],
-				$r['end']
+				self::counted_args( 2, $r['start'], $r['end'] )
 			),
 			OBJECT_K
 		);
@@ -537,14 +543,13 @@ final class Reports {
 		global $wpdb;
 		$p  = $wpdb->prefix;
 		$in = self::counted_sql();
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.SlowDBQuery.slow_db_query_meta_key, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- table names and placeholders only (Sql::marks); every value is passed to prepare().
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT o.id, o.currency, o.exchange_rate, o.tax_total, m.meta_value AS tax_lines
 				 FROM {$p}zestcart_orders o LEFT JOIN {$p}zestcart_order_meta m ON m.object_id = o.id AND m.meta_key = '_tax_lines'
 				 WHERE o.status IN ($in) AND o.created_at BETWEEN %s AND %s AND o.tax_total > 0",
-				$r['start'],
-				$r['end']
+				self::counted_args( 1, $r['start'], $r['end'] )
 			),
 			ARRAY_A
 		);

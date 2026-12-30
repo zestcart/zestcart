@@ -85,6 +85,9 @@ final class Installer {
 	 */
 	public static function activate(): void {
 		Requirements::check_on_activation();
+		// URLs that don't take over another plugin's (WooCommerce's /product/ …), nor, on a first
+		// install, a page's. Existing stores keep their addresses unless another plugin uses them.
+		\ZestCart\Frontend\Storefront::choose_bases( false === get_option( 'zestcart_installed_at' ) );
 		Migrator::migrate();
 		\ZestCart\Frontend\Pages::ensure();
 		update_option( 'zestcart_flush_rewrite', 1, true );

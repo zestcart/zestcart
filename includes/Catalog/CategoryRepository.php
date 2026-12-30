@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace ZestCart\Catalog;
 
+use ZestCart\Support\Sql;
 use WP_Error;
 
 defined( 'ABSPATH' ) || exit;
@@ -492,9 +493,9 @@ final class CategoryRepository {
 			return $out;
 		}
 		$links = self::table( 'product_categories' );
-		$in    = implode( ',', $product_ids );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integers only.
-		$rows  = $wpdb->get_results( "SELECT product_id, category_id FROM {$links} WHERE product_id IN ({$in})", ARRAY_A );
+		$marks = Sql::marks( $product_ids );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- table name and placeholders only (Sql::marks); every value is prepared.
+		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT product_id, category_id FROM {$links} WHERE product_id IN ({$marks})", $product_ids ), ARRAY_A );
 		$order = array_flip( array_keys( $this->ordered() ) );
 		foreach ( $rows ?: array() as $row ) { // phpcs:ignore Universal.Operators.DisallowShortTernary.Found
 			if ( isset( $order[ (int) $row['category_id'] ] ) ) {

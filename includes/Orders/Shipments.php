@@ -38,7 +38,7 @@ final class Shipments {
 			'bluedart'       => array( 'Blue Dart', 'https://www.bluedart.com/web/guest/trackdartresult?trackFor=0&trackNo={number}' ),
 			'dtdc'           => array( 'DTDC', 'https://www.dtdc.in/trace.asp?strCnno={number}' ),
 			'xpressbees'     => array( 'Xpressbees', 'https://www.xpressbees.com/shipment/tracking?awbNo={number}' ),
-			'ecom_express'   => array( 'Ecom Express', 'https://ecomexpress.in/tracking/?awb_field={number}' ),
+			'ecom_express'   => array( 'Ecom Express (Delhivery)', 'https://www.delhivery.com/track-v2/package/{number}' ),
 			'shiprocket'     => array( 'Shiprocket', 'https://shiprocket.co/tracking/{number}' ),
 			'dhl'            => array( 'DHL', 'https://www.dhl.com/global-en/home/tracking.html?tracking-id={number}' ),
 			'fedex'          => array( 'FedEx', 'https://www.fedex.com/fedextrack/?trknbr={number}' ),

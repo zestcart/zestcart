@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name:       ZestCart
+ * Plugin Name:       ZestCart – Ecommerce Store & Checkout
  * Plugin URI:        https://zestcart.io
  * Description:       Fast, clean e-commerce for WordPress. Custom tables, zero storefront bloat, and the essentials built in.
- * Version:           0.1.20
+ * Version:           0.1.23
  * Requires at least: 6.7
  * Requires PHP:      8.1
  * Author:            ZestCart
@@ -19,7 +19,7 @@ declare( strict_types = 1 );
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ZESTCART_VERSION', '0.1.20' );
+define( 'ZESTCART_VERSION', '0.1.23' );
 define( 'ZESTCART_FILE', __FILE__ );
 define( 'ZESTCART_DIR', plugin_dir_path( __FILE__ ) );
 define( 'ZESTCART_URL', plugin_dir_url( __FILE__ ) );

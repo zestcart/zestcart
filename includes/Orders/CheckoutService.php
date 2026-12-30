@@ -318,9 +318,14 @@ final class CheckoutService {
 			'shipping'   => $shipping ?? array(),
 		);
 		if ( is_user_logged_in() ) {
-			// Orders belong to the account, whatever email was typed; the address book stays current.
-			$customer_id = (int) $this->customers->for_user( wp_get_current_user() )['id'];
-			$this->customers->update( $customer_id, $profile );
+			// Orders belong to the account, whatever email was typed. The address book stays current
+			// once the account's address is confirmed; before that the record may be a guest's, so it
+			// isn't changed.
+			$linked      = $this->customers->for_user( wp_get_current_user() );
+			$customer_id = (int) $linked['id'];
+			if ( ! empty( $linked['claimed'] ) ) {
+				$this->customers->update( $customer_id, $profile );
+			}
 		} else {
 			$customer_id = $this->customers->upsert( $email, $profile );
 		}

@@ -341,6 +341,7 @@ final class Invoices {
 		$options->set( 'defaultFont', 'DejaVu Sans' );
 		$options->set( 'isRemoteEnabled', false ); // Never fetch URLs while rendering.
 		$options->set( 'isPhpEnabled', false );
+		$options->set( 'isJavascriptEnabled', false ); // No JavaScript in the PDF.
 		// dompdf keeps its font metrics and scratch files in the guarded documents folder in uploads
 		// (never get_temp_dir(), which WordPress can resolve to a web-accessible directory).
 		$work = self::work_dir();

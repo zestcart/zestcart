@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace ZestCart\Catalog;
 
+use ZestCart\Support\Sql;
 use WP_Error;
 
 defined( 'ABSPATH' ) || exit;
@@ -313,12 +314,12 @@ final class TagRepository {
 		}
 		$links = self::table( 'product_tags' );
 		$tags  = self::table( 'tags' );
-		$in    = implode( ',', $from );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integers and table names only.
+		$marks = Sql::marks( $from );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- table names and placeholders only (Sql::marks); every value is prepared.
 		$wpdb->query( 'START TRANSACTION' );
-		$ok = false !== $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$links} (product_id, tag_id) SELECT DISTINCT product_id, %d FROM {$links} WHERE tag_id IN ({$in})", $into ) );
-		$ok = $ok && false !== $wpdb->query( "DELETE FROM {$links} WHERE tag_id IN ({$in})" );
-		$ok = $ok && false !== $wpdb->query( "DELETE FROM {$tags} WHERE id IN ({$in})" );
+		$ok = false !== $wpdb->query( $wpdb->prepare( "INSERT IGNORE INTO {$links} (product_id, tag_id) SELECT DISTINCT product_id, %d FROM {$links} WHERE tag_id IN ({$marks})", array_merge( array( $into ), $from ) ) );
+		$ok = $ok && false !== $wpdb->query( $wpdb->prepare( "DELETE FROM {$links} WHERE tag_id IN ({$marks})", $from ) );
+		$ok = $ok && false !== $wpdb->query( $wpdb->prepare( "DELETE FROM {$tags} WHERE id IN ({$marks})", $from ) );
 		if ( $ok ) {
 			$wpdb->query( 'COMMIT' );
 		} else {
@@ -399,9 +400,9 @@ final class TagRepository {
 			return $out;
 		}
 		$links = self::table( 'product_tags' );
-		$in    = implode( ',', $product_ids );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integers only.
-		$rows = $wpdb->get_results( "SELECT product_id, tag_id FROM {$links} WHERE product_id IN ({$in})", ARRAY_A );
+		$marks = Sql::marks( $product_ids );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- table name and placeholders only (Sql::marks); every value is prepared.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT product_id, tag_id FROM {$links} WHERE product_id IN ({$marks})", $product_ids ), ARRAY_A );
 		$all  = $this->loaded();
 		foreach ( $rows ?: array() as $row ) { // phpcs:ignore Universal.Operators.DisallowShortTernary.Found
 			$tag = $all[ (int) $row['tag_id'] ] ?? null;

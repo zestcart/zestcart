@@ -48,7 +48,7 @@ final class Gateways {
 			 */
 			$list = apply_filters(
 				'zestcart_payment_gateways',
-				array( new CashOnDelivery(), new BankTransfer(), new Stripe(), new PayPal(), new Razorpay() )
+				array( new CashOnDelivery(), new BankTransfer(), new StripeCheckout(), new PayPal(), new Razorpay() )
 			);
 
 			$this->gateways = array();

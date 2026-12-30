@@ -12,6 +12,7 @@ namespace ZestCart\Frontend;
 use ZestCart\Catalog\ProductRepository;
 use ZestCart\Support\Json;
 use ZestCart\Support\Money;
+use ZestCart\Support\QueryArg;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -30,6 +31,32 @@ final class Storefront {
 	public const TAG_VAR = 'zestcart_tag';
 
 	public const BRAND_VAR = 'zestcart_brand';
+
+	/**
+	 * Where the URL bases ZestCart chose are kept: product, category, tag and brand.
+	 */
+	public const BASES_OPTION = 'zestcart_url_bases';
+
+	/**
+	 * The usual URL bases: /product/{slug}/, /product-category/{slug}/ …
+	 */
+	private const DEFAULT_BASES = array(
+		'product'  => 'product',
+		'category' => 'product-category',
+		'tag'      => 'product-tag',
+		'brand'    => 'brand',
+	);
+
+	/**
+	 * Bases to use instead when another plugin already owns the usual one (WooCommerce uses
+	 * product, product-category, product-tag and brand), in order of preference.
+	 */
+	private const FREE_BASES = array(
+		'product'  => array( 'item', 'store-item' ),
+		'category' => array( 'item-category', 'store-category' ),
+		'tag'      => array( 'item-tag', 'store-tag' ),
+		'brand'    => array( 'item-brand', 'store-brand' ),
+	);
 
 	/**
 	 * Query arguments that carry a secret (an order key or a token) in the address.
@@ -84,11 +111,15 @@ final class Storefront {
 	 * Hooks.
 	 */
 	public function init(): void {
-		add_action( 'init', array( self::class, 'rewrite' ) );
+		// After other plugins register their post types and taxonomies (WooCommerce does at 5), so a
+		// base one of them owns is never claimed.
+		add_action( 'init', array( self::class, 'rewrite' ), 20 );
 		add_action( 'init', array( self::class, 'maybe_flush' ), 99 );
 		add_filter( 'query_vars', array( $this, 'query_vars' ) );
 		add_filter( 'posts_pre_query', array( $this, 'skip_main_query' ), 10, 2 );
 		add_action( 'template_redirect', array( $this, 'resolve' ), 5 );
+		add_action( 'template_redirect', array( $this, 'redirect_old_base' ), 4 );
+		add_action( 'template_redirect', array( $this, 'redirect_shop_search' ), 3 );
 		add_filter( 'template_include', array( $this, 'template' ), 99 );
 		add_action( 'template_redirect', array( $this, 'maybe_title' ), 6 ); // After resolve().
 		add_action( 'template_redirect', array( $this, 'maybe_retitle' ) );
@@ -100,14 +131,123 @@ final class Storefront {
 	}
 
 	/**
-	 * Registers /product/{slug}/.
+	 * Registers /product/{slug}/, /product-category/{slug}/, /product-tag/{slug}/ and
+	 * /brand/{slug}/, or the bases chosen instead (see choose_bases()).
 	 */
 	public static function rewrite(): void {
-		add_rewrite_rule( '^product/([^/]+)/?$', 'index.php?' . self::QUERY_VAR . '=$matches[1]', 'top' );
+		self::choose_bases( false );
+		$b = array_map( static fn( string $base ): string => preg_quote( $base, '#' ), self::bases() );
+		add_rewrite_rule( '^' . $b['product'] . '/([^/]+)/?$', 'index.php?' . self::QUERY_VAR . '=$matches[1]', 'top' );
 		// /product-category/clothing/ and nested /product-category/clothing/t-shirts/ (the last part is the slug).
-		add_rewrite_rule( '^product-category/(?:[^/]+/)*([^/]+)/?$', 'index.php?' . self::CATEGORY_VAR . '=$matches[1]', 'top' );
-		add_rewrite_rule( '^product-tag/([^/]+)/?$', 'index.php?' . self::TAG_VAR . '=$matches[1]', 'top' );
-		add_rewrite_rule( '^brand/([^/]+)/?$', 'index.php?' . self::BRAND_VAR . '=$matches[1]', 'top' );
+		add_rewrite_rule( '^' . $b['category'] . '/(?:[^/]+/)*([^/]+)/?$', 'index.php?' . self::CATEGORY_VAR . '=$matches[1]', 'top' );
+		add_rewrite_rule( '^' . $b['tag'] . '/([^/]+)/?$', 'index.php?' . self::TAG_VAR . '=$matches[1]', 'top' );
+		add_rewrite_rule( '^' . $b['brand'] . '/([^/]+)/?$', 'index.php?' . self::BRAND_VAR . '=$matches[1]', 'top' );
+	}
+
+	/**
+	 * The URL bases in use: product, category, tag and brand.
+	 *
+	 * @return array{product: string, category: string, tag: string, brand: string}
+	 */
+	public static function bases(): array {
+		$saved = get_option( self::BASES_OPTION );
+		$bases = self::DEFAULT_BASES;
+		foreach ( is_array( $saved ) ? $saved : array() as $kind => $base ) {
+			if ( isset( $bases[ $kind ] ) && '' !== self::clean_base( (string) $base ) ) {
+				$bases[ $kind ] = self::clean_base( (string) $base );
+			}
+		}
+		/**
+		 * Filters the URL bases of products, categories, tags and brands (for example
+		 * array( 'product' => 'shop/item' )). Visit Settings → Permalinks after changing them.
+		 *
+		 * @param array<string, string> $bases product, category, tag and brand.
+		 */
+		$filtered = (array) apply_filters( 'zestcart_url_bases', $bases );
+		foreach ( $bases as $kind => $base ) {
+			$clean          = self::clean_base( (string) ( $filtered[ $kind ] ?? $base ) );
+			$bases[ $kind ] = '' !== $clean ? $clean : $base;
+		}
+		return $bases;
+	}
+
+	/**
+	 * A base as it can go in a URL: lowercase path segments of letters, digits and dashes.
+	 *
+	 * @param string $base Base.
+	 */
+	private static function clean_base( string $base ): string {
+		return implode( '/', array_filter( array_map( 'sanitize_title', explode( '/', $base ) ) ) );
+	}
+
+	/**
+	 * Picks URL bases that no other plugin owns, and keeps them. A base is taken when WooCommerce
+	 * (while active) uses it, when another plugin's post type or taxonomy is registered under it,
+	 * or (when $check_pages) a page has that address. A taken base is replaced by the first free
+	 * one in FREE_BASES. Once chosen, bases stay the same, so a store's addresses don't change.
+	 *
+	 * Runs on activation (with $check_pages on a first install), on update (migration 31) and on
+	 * each request (cheap: it only looks at what is registered), so a plugin activated later is
+	 * never overridden either.
+	 *
+	 * @param bool $check_pages Also treat a page at the base's address as taken.
+	 */
+	public static function choose_bases( bool $check_pages = false ): void {
+		$saved = get_option( self::BASES_OPTION );
+		$bases = is_array( $saved ) ? array_merge( self::DEFAULT_BASES, array_intersect_key( $saved, self::DEFAULT_BASES ) ) : self::DEFAULT_BASES;
+		$taken = self::taken_bases( $check_pages );
+		foreach ( $bases as $kind => $base ) {
+			if ( in_array( $base, $taken, true ) ) {
+				foreach ( self::FREE_BASES[ $kind ] as $free ) {
+					if ( ! in_array( $free, $taken, true ) ) {
+						$bases[ $kind ] = $free;
+						break;
+					}
+				}
+			}
+		}
+		if ( $bases !== $saved ) {
+			update_option( self::BASES_OPTION, $bases, true );
+			update_option( 'zestcart_flush_rewrite', 1, true );
+		}
+	}
+
+	/**
+	 * URL bases owned by something else.
+	 *
+	 * @param bool $check_pages Also include the base of every candidate that is a page's address.
+	 * @return string[]
+	 */
+	private static function taken_bases( bool $check_pages ): array {
+		$taken = array();
+		// Post types and taxonomies other plugins registered with their own URLs.
+		foreach ( array_merge( get_post_types( array(), 'objects' ), get_taxonomies( array(), 'objects' ) ) as $object ) {
+			$slug = is_array( $object->rewrite ) ? trim( (string) ( $object->rewrite['slug'] ?? '' ), '/' ) : '';
+			if ( '' !== $slug && ! str_contains( $slug, '%' ) ) {
+				$taken[] = $slug;
+			}
+		}
+		// WooCommerce, while active (also during this plugin's activation, before its types exist).
+		$active = (array) get_option( 'active_plugins', array() );
+		if ( is_multisite() ) {
+			$active = array_merge( $active, array_keys( (array) get_site_option( 'active_sitewide_plugins', array() ) ) );
+		}
+		if ( class_exists( 'WooCommerce' ) || in_array( 'woocommerce/woocommerce.php', $active, true ) ) {
+			$wc      = (array) get_option( 'woocommerce_permalinks', array() );
+			$product = trim( (string) preg_replace( '#/?%[^%]+%#', '', (string) ( $wc['product_base'] ?? '' ) ), '/' );
+			$taken   = array_merge(
+				$taken,
+				array( '' !== $product ? $product : 'product', trim( (string) ( $wc['category_base'] ?? '' ), '/' ) ?: 'product-category', trim( (string) ( $wc['tag_base'] ?? '' ), '/' ) ?: 'product-tag', 'brand' ) // phpcs:ignore Universal.Operators.DisallowShortTernary.Found
+			);
+		}
+		if ( $check_pages ) {
+			foreach ( array_merge( array_values( self::DEFAULT_BASES ), ...array_values( self::FREE_BASES ) ) as $base ) {
+				if ( get_page_by_path( $base ) ) {
+					$taken[] = $base;
+				}
+			}
+		}
+		return array_values( array_unique( $taken ) );
 	}
 
 	/**
@@ -145,7 +285,7 @@ final class Storefront {
 	 */
 	public static function product_url( string $slug ): string {
 		$url = get_option( 'permalink_structure' )
-			? home_url( user_trailingslashit( 'product/' . rawurlencode( $slug ) ) )
+			? home_url( user_trailingslashit( self::bases()['product'] . '/' . rawurlencode( $slug ) ) )
 			: add_query_arg( self::QUERY_VAR, rawurlencode( $slug ), home_url( '/' ) );
 		return self::filter_url( $url, 'product', $slug );
 	}
@@ -157,7 +297,7 @@ final class Storefront {
 	 */
 	public static function category_url( string $slug ): string {
 		$url = get_option( 'permalink_structure' )
-			? home_url( user_trailingslashit( 'product-category/' . rawurlencode( $slug ) ) )
+			? home_url( user_trailingslashit( self::bases()['category'] . '/' . rawurlencode( $slug ) ) )
 			: add_query_arg( self::CATEGORY_VAR, rawurlencode( $slug ), home_url( '/' ) );
 		return self::filter_url( $url, 'category', $slug );
 	}
@@ -169,7 +309,7 @@ final class Storefront {
 	 */
 	public static function tag_url( string $slug ): string {
 		$url = get_option( 'permalink_structure' )
-			? home_url( user_trailingslashit( 'product-tag/' . rawurlencode( $slug ) ) )
+			? home_url( user_trailingslashit( self::bases()['tag'] . '/' . rawurlencode( $slug ) ) )
 			: add_query_arg( self::TAG_VAR, rawurlencode( $slug ), home_url( '/' ) );
 		return self::filter_url( $url, 'tag', $slug );
 	}
@@ -181,7 +321,7 @@ final class Storefront {
 	 */
 	public static function brand_url( string $slug ): string {
 		$url = get_option( 'permalink_structure' )
-			? home_url( user_trailingslashit( 'brand/' . rawurlencode( $slug ) ) )
+			? home_url( user_trailingslashit( self::bases()['brand'] . '/' . rawurlencode( $slug ) ) )
 			: add_query_arg( self::BRAND_VAR, rawurlencode( $slug ), home_url( '/' ) );
 		return self::filter_url( $url, 'brand', $slug );
 	}
@@ -248,6 +388,64 @@ final class Storefront {
 			return array();
 		}
 		return $posts;
+	}
+
+	/**
+	 * When the URL bases moved (another plugin, such as WooCommerce, owns /product/), an old
+	 * address that nothing else answers is sent on to the item's new address, permanently.
+	 */
+	public function redirect_old_base(): void {
+		if ( ! is_404() || ! get_option( 'permalink_structure' ) ) {
+			return;
+		}
+		$path  = trim( (string) wp_parse_url( (string) wp_unslash( $_SERVER['REQUEST_URI'] ?? '' ), PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only matched below, never printed.
+		$home  = trim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
+		$path  = '' !== $home && str_starts_with( $path, $home . '/' ) ? substr( $path, strlen( $home ) + 1 ) : $path;
+		$bases = self::bases();
+		foreach ( self::DEFAULT_BASES as $kind => $old ) {
+			if ( $bases[ $kind ] === $old || ! preg_match( '#^' . preg_quote( $old, '#' ) . '/(?:[^/]+/)*([^/]+)$#', $path, $m ) ) {
+				continue;
+			}
+			$slug  = sanitize_title( rawurldecode( $m[1] ) );
+			$found = match ( $kind ) {
+				'product'  => ( $this->products->find_by_slug( $slug )['status'] ?? '' ) === 'active',
+				'category' => (bool) zestcart()->categories->find_by_slug( $slug ),
+				'tag'      => (bool) zestcart()->tags->find_by_slug( $slug ),
+				default    => (bool) zestcart()->brands->find_by_slug( $slug ),
+			};
+			if ( $found ) {
+				$url = home_url( user_trailingslashit( $bases[ $kind ] . '/' . rawurlencode( $slug ) ) );
+				wp_safe_redirect( $url, 301, 'ZestCart' );
+				exit;
+			}
+		}
+	}
+
+	/**
+	 * Sends a WordPress search on the shop page (/shop/?s=mug) to the shop's own search.
+	 *
+	 * WordPress looks for a page that is the shop and also contains the words, finds none and
+	 * shows a 404. Themes' and page builders' search forms can send shoppers there.
+	 */
+	public function redirect_shop_search(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a public search; nothing is changed.
+		$words = isset( $_GET['s'] ) && is_string( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+		$shop  = Pages::id( 'shop' );
+		if ( '' === $words || ! $shop ) {
+			return;
+		}
+		$on_shop = (int) get_query_var( 'page_id' ) === $shop || trim( (string) get_query_var( 'pagename' ), '/' ) === get_page_uri( $shop );
+		if ( ! $on_shop ) {
+			return;
+		}
+		$url = add_query_arg(
+			array(
+				's'                        => false,
+				QueryArg::name( 'search' ) => rawurlencode( $words ),
+			)
+		);
+		wp_safe_redirect( $url, 302, 'ZestCart' );
+		exit;
 	}
 
 	/**

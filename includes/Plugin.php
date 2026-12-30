@@ -326,7 +326,7 @@ final class Plugin {
 		add_action( 'admin_post_zestcart_db_retry', array( Migrator::class, 'retry' ) );
 
 		// A cancelled Stripe order's Checkout page is closed, so it can't be paid later.
-		add_action( 'zestcart_order_status_changed', array( \ZestCart\Payments\Stripe::class, 'on_order_status' ), 10, 3 );
+		add_action( 'zestcart_order_status_changed', array( \ZestCart\Payments\StripeCheckout::class, 'on_order_status' ), 10, 3 );
 
 		// WordPress 6.7+ expects translations to load on `init`, not earlier.
 		add_action(

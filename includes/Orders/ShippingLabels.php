@@ -356,8 +356,10 @@ final class ShippingLabels {
 			$format  = isset( self::FORMATS[ $format ] ) ? $format : 'pdf';
 			$path    = sprintf( '%s/label-%s-%d.%s', $dir, sanitize_file_name( (string) $order['number'] ), $i + 1, $format );
 			$content = (string) ( $f['content'] ?? '' );
-			if ( false !== stripos( $content, '<?php' ) || false !== stripos( $content, '__halt_compiler' ) ) {
-				continue; // Never write anything that looks like code.
+			// Never write code, an archive, or a PDF with JavaScript or attachments: the same check as
+			// downloads, made before anything is written.
+			if ( '' === $content || true !== \ZestCart\Support\Storage::check_bytes( $content, basename( $path ) ) ) {
+				continue;
 			}
 			file_put_contents( $path, $content ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 			$files[] = $path;

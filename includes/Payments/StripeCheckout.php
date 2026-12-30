@@ -28,7 +28,7 @@ defined( 'ABSPATH' ) || exit;
  * save the card (`setup_future_usage=off_session`; a free trial uses a set-up session
  * instead of a payment). Renewals are charged off-session with a PaymentIntent.
  */
-final class Stripe extends Gateway {
+final class StripeCheckout extends Gateway {
 
 	private const API              = 'https://api.stripe.com/v1/';
 	private const SESSION_META     = 'stripe_session_id';

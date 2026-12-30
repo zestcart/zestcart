@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace ZestCart\Subscriptions;
 
+use ZestCart\Support\Sql;
 use WP_Error;
 use ZestCart\Orders\OrderRepository;
 use ZestCart\Support\Currencies;
@@ -223,7 +224,8 @@ final class Subscriptions {
 		$ids           = array_merge( $ids, $upgrades );
 		$sub['orders'] = array();
 		if ( $ids ) {
-			$in            = implode( ',', array_map( 'intval', $ids ) );
+			$ids           = array_values( array_map( 'intval', $ids ) );
+			$marks         = Sql::marks( $ids );
 			$sub['orders'] = array_map(
 				static fn( $o ) => array(
 					'id'         => (int) $o['id'],
@@ -235,7 +237,7 @@ final class Subscriptions {
 					'role'       => (int) $o['id'] === (int) $sub['parent_order_id'] ? 'parent' : ( in_array( (int) $o['id'], $upgrades, true ) ? 'switch' : 'renewal' ),
 					'created_at' => Time::iso( $o['created_at'] ),
 				),
-				$wpdb->get_results( "SELECT o.id, o.number, o.status, o.total, o.currency, o.created_at, k.meta_value AS order_key FROM {$orders} o LEFT JOIN {$meta} k ON k.object_id = o.id AND k.meta_key = '_order_key' WHERE o.id IN ($in) ORDER BY o.id DESC", ARRAY_A )
+				$wpdb->get_results( $wpdb->prepare( "SELECT o.id, o.number, o.status, o.total, o.currency, o.created_at, k.meta_value AS order_key FROM {$orders} o LEFT JOIN {$meta} k ON k.object_id = o.id AND k.meta_key = %s WHERE o.id IN ({$marks}) ORDER BY o.id DESC", array_merge( array( '_order_key' ), $ids ) ), ARRAY_A )
 			);
 		}
 		// phpcs:enable

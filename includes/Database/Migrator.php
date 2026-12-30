@@ -28,7 +28,7 @@ final class Migrator {
 	/**
 	 * Target schema version. Bump when adding a step.
 	 */
-	public const VERSION = 30;
+	public const VERSION = 31;
 
 	/**
 	 * Option holding the last failure: { message, at, version }.
@@ -115,6 +115,9 @@ final class Migrator {
 			// Every index fits 767 bytes in utf8mb4: email_optouts gets a numeric id as primary key,
 			// the meta tables index meta_key(189). migrate() runs this before any other step too.
 			30 => array( self::class, 'shrink_keys' ),
+			// URL bases another plugin (WooCommerce, a page) doesn't own; existing stores keep theirs
+			// unless something else uses them.
+			31 => array( \ZestCart\Frontend\Storefront::class, 'choose_bases' ),
 		);
 	}
 

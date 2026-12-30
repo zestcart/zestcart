@@ -785,7 +785,9 @@ final class Accounts {
 			$this->send_claim_email( $user, true );
 		}
 
-		if ( '' !== $first || '' !== $last ) {
+		// A record that already existed for this address (a guest's) keeps its details until the
+		// address is confirmed; a new record was created with the account's name.
+		if ( ( '' !== $first || '' !== $last ) && ! empty( $customer['claimed'] ) ) {
 			$this->customers->update(
 				$customer['id'],
 				array(
@@ -996,8 +998,12 @@ final class Accounts {
 	 * @return array<string, mixed>|WP_Error Customer.
 	 */
 	public function save_addresses( WP_User $user, array $input ) {
-		// The merge base is what the customer is allowed to see: a guest record's addresses are
-		// withheld until the address is confirmed, so saving cannot copy someone else's across.
+		// The record this account is linked to may be a guest's (WordPress doesn't verify the address
+		// an account is registered with). Until the owner of the address confirms it, nothing is
+		// written to the record and nothing from it is returned.
+		if ( ! $this->is_claimed( $user ) ) {
+			return self::claim_required();
+		}
 		$customer = $this->read_customer( $user );
 		$fields   = array( 'first_name', 'last_name', 'company', 'line1', 'line2', 'city', 'state', 'postcode', 'country', 'phone' );
 		$clean    = array();
@@ -1029,7 +1035,18 @@ final class Accounts {
 			$clean['phone']      = $clean['billing']['phone'];
 		}
 		$this->customers->update( $customer['id'], $clean );
-		return (array) $this->customers->find( $customer['id'] );
+		return $this->read_customer( $user );
+	}
+
+	/**
+	 * The error for a change to the customer record before the account's address is confirmed.
+	 */
+	private static function claim_required(): WP_Error {
+		return new WP_Error(
+			'zestcart_claim_required',
+			__( 'Confirm your email address first: open the link we sent you, then save again. Your account page can send the link again.', 'zestcart' ),
+			array( 'status' => 403 )
+		);
 	}
 
 	/**
@@ -1092,17 +1109,23 @@ final class Accounts {
 		if ( is_wp_error( $result ) ) {
 			return new WP_Error( 'zestcart_account_update_failed', $result->get_error_message(), array( 'status' => 400 ) );
 		}
-		$customer = $this->read_customer( $user );
-		$this->customers->update(
-			$customer['id'],
-			array(
-				'first_name' => $first,
-				'last_name'  => $last,
-				'email'      => $email,
-			)
-		);
-		if ( isset( $input['marketing_opt_in'] ) ) {
-			$this->customers->set_marketing( $email, (bool) $input['marketing_opt_in'], 'account' );
+		// The customer record (and the marketing choice for its address) only changes once the
+		// address is confirmed: until then the record may hold a guest's details. The account's own
+		// name above is saved either way.
+		$claimed = $this->is_claimed( $user );
+		if ( $claimed ) {
+			$customer = $this->read_customer( $user );
+			$this->customers->update(
+				$customer['id'],
+				array(
+					'first_name' => $first,
+					'last_name'  => $last,
+					'email'      => $email,
+				)
+			);
+			if ( isset( $input['marketing_opt_in'] ) ) {
+				$this->customers->set_marketing( $email, (bool) $input['marketing_opt_in'], 'account' );
+			}
 		}
 		if ( '' !== $new ) {
 			// Changing the password signs out every other session; keep this one.
@@ -1119,7 +1142,7 @@ final class Accounts {
 			'first_name'       => $first,
 			'last_name'        => $last,
 			'password_changed' => '' !== $new,
-			'marketing_opt_in' => $this->customers->marketing( $email ),
+			'marketing_opt_in' => $claimed ? $this->customers->marketing( $email ) : false,
 		);
 	}
 

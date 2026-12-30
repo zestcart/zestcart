@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace ZestCart\Orders;
 
+use ZestCart\Support\Sql;
 use WP_Error;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -134,9 +135,9 @@ final class OrderLabels {
 		if ( ! $ids ) {
 			return $out;
 		}
-		$in = implode( ',', $ids );
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- integers only.
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT object_id, meta_value FROM {$wpdb->prefix}zestcart_order_meta WHERE meta_key = %s AND object_id IN ({$in})", self::META ), ARRAY_A );
+		$marks = Sql::marks( $ids );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name and placeholders only.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT object_id, meta_value FROM {$wpdb->prefix}zestcart_order_meta WHERE meta_key = %s AND object_id IN ({$marks})", array_merge( array( self::META ), $ids ) ), ARRAY_A );
 		$all  = self::all();
 		foreach ( $rows ?: array() as $row ) { // phpcs:ignore Universal.Operators.DisallowShortTernary.Found
 			$slugs                          = (array) json_decode( (string) $row['meta_value'], true );

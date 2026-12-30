@@ -9,6 +9,7 @@ declare( strict_types = 1 );
 
 namespace ZestCart\Catalog;
 
+use ZestCart\Support\Sql;
 use WP_Error;
 
 defined( 'ABSPATH' ) || exit;
@@ -223,16 +224,18 @@ final class ProductRepository {
 		// Tag (ID or slug).
 		$tag = $args['tag'] ?? '';
 		if ( '' !== (string) $tag && 0 !== $tag ) {
-			$found   = is_numeric( $tag ) ? zestcart()->tags->find( (int) $tag ) : zestcart()->tags->find_by_slug( (string) $tag );
-			$links   = self::table( 'product_tags' );
-			$where[] = "EXISTS (SELECT 1 FROM {$links} pt WHERE pt.product_id = p.id AND pt.tag_id = " . ( $found ? (int) $found['id'] : 0 ) . ')';
+			$found    = is_numeric( $tag ) ? zestcart()->tags->find( (int) $tag ) : zestcart()->tags->find_by_slug( (string) $tag );
+			$links    = self::table( 'product_tags' );
+			$where[]  = "EXISTS (SELECT 1 FROM {$links} pt WHERE pt.product_id = p.id AND pt.tag_id = %d)";
+			$params[] = $found ? (int) $found['id'] : 0;
 		}
 
 		// Brand (ID or slug).
 		$brand = $args['brand'] ?? '';
 		if ( '' !== (string) $brand && 0 !== $brand ) {
-			$found   = is_numeric( $brand ) ? zestcart()->brands->find( (int) $brand ) : zestcart()->brands->find_by_slug( (string) $brand );
-			$where[] = 'p.brand_id = ' . ( $found ? (int) $found['id'] : 0 );
+			$found    = is_numeric( $brand ) ? zestcart()->brands->find( (int) $brand ) : zestcart()->brands->find_by_slug( (string) $brand );
+			$where[]  = 'p.brand_id = %d';
+			$params[] = $found ? (int) $found['id'] : 0;
 		}
 
 		// Category (ID or slug), including its subcategories.
@@ -241,17 +244,20 @@ final class ProductRepository {
 			$cat     = is_numeric( $category ) ? zestcart()->categories->find( (int) $category ) : zestcart()->categories->find_by_slug( (string) $category );
 			$ids     = $cat ? zestcart()->categories->descendants( (int) $cat['id'] ) : array( 0 );
 			$links   = self::table( 'product_categories' );
-			$where[] = "EXISTS (SELECT 1 FROM {$links} pc WHERE pc.product_id = p.id AND pc.category_id IN (" . implode( ',', array_map( 'intval', $ids ) ) . '))';
+			$where[] = "EXISTS (SELECT 1 FROM {$links} pc WHERE pc.product_id = p.id AND pc.category_id IN (" . Sql::marks( $ids ) . '))';
+			$params  = array_merge( $params, Sql::values( $ids ) );
 		}
 
 		// Only these products (include), or all but these (exclude): lists of IDs.
 		$include = array_values( array_filter( array_map( 'intval', (array) ( $args['include'] ?? array() ) ) ) );
 		if ( array_key_exists( 'include', $args ) ) {
-			$where[] = 'p.id IN (' . ( $include ? implode( ',', $include ) : '0' ) . ')';
+			$where[] = 'p.id IN (' . Sql::marks( $include ) . ')';
+			$params  = array_merge( $params, Sql::values( $include ) );
 		}
 		$exclude = array_values( array_filter( array_map( 'intval', (array) ( $args['exclude'] ?? array() ) ) ) );
 		if ( $exclude ) {
-			$where[] = 'p.id NOT IN (' . implode( ',', $exclude ) . ')';
+			$where[] = 'p.id NOT IN (' . Sql::marks( $exclude ) . ')';
+			$params  = array_merge( $params, Sql::values( $exclude ) );
 		}
 
 		$search = trim( (string) ( $args['search'] ?? '' ) );
@@ -265,16 +271,19 @@ final class ProductRepository {
 			 * @param string $search Search words.
 			 */
 			$also     = array_values( array_filter( array_map( 'intval', (array) apply_filters( 'zestcart_product_search_ids', array(), $search ) ) ) );
-			$also_sql = $also ? ' OR p.id IN (' . implode( ',', $also ) . ')' : '';
+			$also_sql = $also ? ' OR p.id IN (' . Sql::marks( $also ) . ')' : '';
 			$where[]  = "(p.name LIKE %s OR p.sku LIKE %s OR EXISTS (SELECT 1 FROM {$variants} sv WHERE sv.product_id = p.id AND sv.sku LIKE %s){$also_sql})";
 			$params[] = $like;
 			$params[] = $like;
 			$params[] = $like;
+			$params   = $also ? array_merge( $params, Sql::values( $also ) ) : $params;
 		}
 
-		$order_by = self::ORDER_BY[ (string) ( $args['orderby'] ?? 'created_at' ) ] ?? 'p.created_at';
+		$order_by     = self::ORDER_BY[ (string) ( $args['orderby'] ?? 'created_at' ) ] ?? 'p.created_at';
+		$order_params = array();
 		if ( 'include' === ( $args['orderby'] ?? '' ) && $include ) {
-			$order_by = 'FIELD(p.id, ' . implode( ',', $include ) . ')'; // The order the IDs were given in.
+			$order_by     = 'FIELD(p.id, ' . Sql::marks( $include ) . ')'; // The order the IDs were given in.
+			$order_params = Sql::values( $include );
 		}
 		$order    = 'asc' === strtolower( (string) ( $args['order'] ?? 'desc' ) ) || 'include' === ( $args['orderby'] ?? '' ) ? 'ASC' : 'DESC';
 		$per_page = max( 1, min( 100, (int) ( $args['per_page'] ?? 20 ) ) );
@@ -297,7 +306,7 @@ final class ProductRepository {
 			LIMIT %d OFFSET %d";
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table names and ORDER BY are whitelisted; values are prepared.
-		$rows  = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( $params, array( $per_page, $offset ) ) ), ARRAY_A );
+		$rows  = $wpdb->get_results( $wpdb->prepare( $sql, array_merge( $params, $order_params, array( $per_page, $offset ) ) ), ARRAY_A );
 		$count = "SELECT COUNT(*) FROM {$products} p WHERE {$where_sql}";
 		$total = (int) ( $params ? $wpdb->get_var( $wpdb->prepare( $count, $params ) ) : $wpdb->get_var( $count ) );
 
@@ -306,8 +315,9 @@ final class ProductRepository {
 		$plans = array();
 		if ( $rows ) {
 			$meta  = self::table( 'product_meta' );
-			$ids   = implode( ',', array_map( 'intval', array_column( $rows, 'id' ) ) );
-			$plans = $wpdb->get_results( $wpdb->prepare( "SELECT object_id, meta_value FROM {$meta} WHERE meta_key = %s AND object_id IN ($ids)", \ZestCart\Subscriptions\Plan::META ), OBJECT_K ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
+			$ids   = array_map( 'intval', array_column( $rows, 'id' ) );
+			$marks = Sql::marks( $ids );
+			$plans = $wpdb->get_results( $wpdb->prepare( "SELECT object_id, meta_value FROM {$meta} WHERE meta_key = %s AND object_id IN ({$marks})", array_merge( array( \ZestCart\Subscriptions\Plan::META ), $ids ) ), OBJECT_K ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key
 		}
 		// phpcs:enable
 

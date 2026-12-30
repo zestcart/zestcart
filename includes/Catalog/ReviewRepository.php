@@ -10,6 +10,7 @@ declare( strict_types = 1 );
 
 namespace ZestCart\Catalog;
 
+use ZestCart\Support\Sql;
 use WP_Error;
 
 defined( 'ABSPATH' ) || exit;
@@ -190,7 +191,7 @@ final class ReviewRepository {
 		$orders    = self::table( 'orders' );
 		$items     = self::table( 'order_items' );
 		$customers = self::table( 'customers' );
-		$statuses  = "'" . implode( "','", self::BOUGHT ) . "'";
+		$statuses  = Sql::marks( self::BOUGHT, '%s' );
 		// For a signed-in reviewer the orders must belong to the customer record they own *and have
 		// confirmed*. Matching `o.email` here would hand the badge back to whoever registered with
 		// the buyer's address; `claimed_at` is what says the address was actually proved.
@@ -200,8 +201,8 @@ final class ReviewRepository {
 		if ( '' === $email && ! $user_id ) {
 			return false;
 		}
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- $who is prepared above; statuses are constants.
-		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$orders} o JOIN {$items} i ON i.order_id = o.id WHERE i.product_id = %d AND o.status IN ({$statuses}) AND {$who} LIMIT 1", $product_id ) );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- $who is prepared above; the statuses are placeholders.
+		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT 1 FROM {$orders} o JOIN {$items} i ON i.order_id = o.id WHERE i.product_id = %d AND o.status IN ({$statuses}) AND {$who} LIMIT 1", array_merge( array( $product_id ), Sql::values( self::BOUGHT, '%s' ) ) ) );
 	}
 
 	// ── Writing ────────────────────────────────────────────────────────

@@ -4,7 +4,7 @@
 
 <p align="center"><b>The free e-commerce plugin for WordPress, with a free licence key for add-ons and updates.</b></p>
 
-<p align="center"><img src="https://img.shields.io/badge/version-0.1.20-ffcc00" alt="Version 0.1.20"> <img src="https://img.shields.io/badge/PHP-8.1%2B-777bb4" alt="PHP 8.1+"> <img src="https://img.shields.io/badge/WordPress-6.7%2B-21759b" alt="WordPress 6.7+"> <img src="https://img.shields.io/badge/licence-GPL--2.0--or--later-blue" alt="GPL-2.0-or-later"> <img src="https://img.shields.io/badge/price-free-2ea44f" alt="Free"></p>
+<p align="center"><img src="https://img.shields.io/badge/version-0.1.23-ffcc00" alt="Version 0.1.23"> <img src="https://img.shields.io/badge/PHP-8.1%2B-777bb4" alt="PHP 8.1+"> <img src="https://img.shields.io/badge/WordPress-6.7%2B-21759b" alt="WordPress 6.7+"> <img src="https://img.shields.io/badge/licence-GPL--2.0--or--later-blue" alt="GPL-2.0-or-later"> <img src="https://img.shields.io/badge/price-free-2ea44f" alt="Free"></p>
 
 <p align="center"><a href="https://zestcart.io/product/zestcart/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=zestcart">Product page</a> · <a href="https://zestcart.io/docs/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=zestcart">Docs</a> · <a href="https://zestcart.io/add-ons/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=zestcart">All add-ons</a> · <a href="https://zestcart.io/support/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=zestcart">Support</a></p>
 
@@ -67,6 +67,10 @@ ZestCart is a complete store for WordPress in one free plugin. Products, checkou
 [Read the guide in the docs →](https://zestcart.io/docs/getting-started/install/?utm_source=github&utm_medium=readme&utm_campaign=zestcart)
 
 ## Install
+
+The easiest way: in WordPress go to **Plugins → Add New**, search for **ZestCart**, then install and activate it. It is also on [WordPress.org](https://wordpress.org/plugins/zestcart/).
+
+Or install it from a zip:
 
 1. Download **zestcart.zip** from the [latest release](../../releases/latest) or from the [product page](https://zestcart.io/product/zestcart/?utm_source=github&utm_medium=readme&utm_campaign=zestcart).
 2. In WordPress go to **Plugins → Add New → Upload Plugin**, choose the zip and click **Install Now**, then **Activate**.

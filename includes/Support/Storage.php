@@ -110,7 +110,47 @@ final class Storage {
 		'dylib',
 		'lnk',
 		'reg',
+		// Office files that carry macros, and Excel/Word add-ins.
+		'docm',
+		'dotm',
+		'xlsm',
+		'xltm',
+		'xlam',
+		'xlsb',
+		'xll',
+		'wll',
+		'pptm',
+		'potm',
+		'ppsm',
+		'ppam',
+		'sldm',
 	);
+
+	/**
+	 * Signature of an OLE compound file: the older Office formats (.doc, .xls, .ppt) and the
+	 * storage VBA macros and embedded objects are kept in.
+	 */
+	private const CFB = "\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1";
+
+	/**
+	 * Active content inside documents, by the kind of document (see document_kind()): a VBA
+	 * project or an embedded package in an OLE file, JavaScript, launch actions, attachments or
+	 * rich media in a PDF, objects in RTF.
+	 */
+	private const ACTIVE = array(
+		'cfb' => '/_\x00V\x00B\x00A\x00_\x00P\x00R\x00O\x00J\x00E\x00C\x00T|O\x00l\x00e\x001\x000\x00N\x00a\x00t\x00i\x00v\x00e/',
+		'pdf' => '#/(JavaScript|JS|Launch|EmbeddedFile|RichMedia|XFA)[\s/<>\[\]()]#',
+		'rtf' => '/\\\\obj(ect|data|emb|ocx|link|autlink)\b/i',
+	);
+
+	/**
+	 * Parts of an Office or OpenDocument file that hold macros or embedded objects: VBA projects,
+	 * ActiveX controls, embedded OLE objects, Excel 4 macro sheets, OpenDocument Basic and scripts.
+	 */
+	private const DOCUMENT_CODE = '#(^|/)(vba[^/]*\.bin|vbadata\.xml|vbaprojectsignature[^/]*)$|(^|/)(activex|embeddings|macrosheets)/|^(basic|scripts)/#i';
+
+	/** Most bytes of a document inside a ZIP that are read to look for active content. */
+	private const SCAN_LIMIT = 16777216;
 
 	/**
 	 * Document formats that are ZIP files inside (EPUB, Office, OpenDocument). Their pages are
@@ -272,6 +312,41 @@ final class Storage {
 	}
 
 	/**
+	 * The kind of document whose active content can be looked for: 'cfb' (older Office files, VBA
+	 * storage), 'pdf', 'rtf', or ''.
+	 *
+	 * @param string $head The first bytes of a file.
+	 */
+	private static function document_kind( string $head ): string {
+		if ( str_starts_with( $head, self::CFB ) ) {
+			return 'cfb';
+		}
+		if ( str_starts_with( ltrim( substr( $head, 0, 1024 ) ), '%PDF-' ) ) {
+			return 'pdf';
+		}
+		return str_starts_with( $head, '{\\rtf' ) ? 'rtf' : '';
+	}
+
+	/**
+	 * Checks content made on the server (a courier's label) before it's written: refused when it
+	 * is code, an archive, a PHAR, or a document with active content (see check_archive()).
+	 * Nothing is written to check it.
+	 *
+	 * @param string $bytes The content.
+	 * @param string $name  The file name it would get.
+	 * @return true|\WP_Error
+	 */
+	public static function check_bytes( string $bytes, string $name ) {
+		$type   = self::sniff( substr( $bytes, 0, 1024 ) );
+		$active = self::ACTIVE[ self::document_kind( $bytes ) ] ?? '';
+		if ( '' !== self::code_type( $name ) || '' !== $type || false !== stripos( $bytes, '__halt_compiler' ) || ( '' !== $active && preg_match( $active, $bytes ) ) ) {
+			/* translators: %s: file name. */
+			return new \WP_Error( 'zestcart_archive_code', sprintf( __( '%s contains code, an archive or active content, so it can’t be stored.', 'zestcart' ), $name ), array( 'status' => 415 ) );
+		}
+		return true;
+	}
+
+	/**
 	 * Checks a file before it's stored, by its name and by what it contains.
 	 *
 	 * - A file that is code (PHP, JavaScript, HTML, SVG, a program, server settings …), by its
@@ -279,6 +354,11 @@ final class Storage {
 	 * - A ZIP (found by its signature or because it opens as one: .docx, .epub and friends are
 	 *   ZIPs too) is opened, and refused if any file in it is code by name or by content, or is
 	 *   another archive. EPUB and Office files may hold their own XHTML/SVG pages, without script.
+	 * - A document with active content is refused: Office files with macros (macro-enabled types,
+	 *   VBA projects, ActiveX, embedded OLE objects, Excel 4 macro sheets), OpenDocument Basic or
+	 *   scripts, older .doc/.xls/.ppt files holding a VBA project or an embedded package, PDFs with
+	 *   JavaScript, launch actions, attachments or rich media, and RTF files with embedded objects.
+	 *   Files inside a ZIP are checked the same way.
 	 * - Any other archive (tar, gzip, 7z, rar …) is refused, as its contents can't be checked.
 	 *
 	 * @param string $path File on disk.
@@ -295,20 +375,29 @@ final class Storage {
 		if ( ! $handle ) {
 			return $refuse( __( 'That file couldn’t be read.', 'zestcart' ) );
 		}
-		$head  = (string) fread( $handle, 1024 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
-		$phar  = false;
-		$carry = '';
+		$head   = (string) fread( $handle, 1024 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
+		$active = self::ACTIVE[ self::document_kind( $head ) ] ?? '';
+		$phar   = false;
+		$runs   = false;
+		$carry  = '';
 		rewind( $handle );
-		while ( ! feof( $handle ) && ! $phar ) {
+		// The whole file is read, in 1 MB pieces: a PHAR stub, and active content in documents
+		// (macros, PDF JavaScript …), can be anywhere in it.
+		while ( ! feof( $handle ) && ! $phar && ! $runs ) {
 			$chunk = (string) fread( $handle, 1048576 ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
 			$phar  = false !== stripos( $carry . $chunk, '__halt_compiler' );
-			$carry = substr( $chunk, -20 );
+			$runs  = '' !== $active && (bool) preg_match( $active, $carry . $chunk );
+			$carry = substr( $chunk, -64 );
 		}
 		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
 		$type = self::sniff( $head );
 		if ( $phar || in_array( $type, array( 'php', 'program', 'markup' ), true ) ) {
 			/* translators: %s: file name. */
 			return $refuse( sprintf( __( '%s contains code (a script, web page or program), so it can’t be stored.', 'zestcart' ), $name ) );
+		}
+		if ( $runs ) {
+			/* translators: %s: file name. */
+			return $refuse( sprintf( __( '%s contains macros, scripts or embedded files, so it can’t be stored. Save it without them (for example as a plain .docx, .xlsx or PDF) and try again.', 'zestcart' ), $name ) );
 		}
 
 		$zip    = class_exists( 'ZipArchive' ) ? new \ZipArchive() : null;
@@ -336,6 +425,21 @@ final class Storage {
 			$inner = (string) $zip->getFromIndex( $i, 4096 );
 			$code  = self::code_type( $entry );
 			$kind  = self::sniff( $inner );
+			// Macros and embedded objects, by where Office and OpenDocument keep them, or an Office
+			// file whose content types declare macros.
+			if ( preg_match( self::DOCUMENT_CODE, $entry ) || ( '[content_types].xml' === strtolower( $entry ) && preg_match( '/macroEnabled|vbaProject/i', (string) $zip->getFromIndex( $i, self::SCAN_LIMIT ) ) ) ) {
+				$found = $entry;
+				break;
+			}
+			// A document inside (or a part of one): read it all for macros, PDF JavaScript and the like.
+			$inner_active = self::ACTIVE[ self::document_kind( $inner ) ] ?? '';
+			if ( '' !== $inner_active ) {
+				$all = (string) $zip->getFromIndex( $i, self::SCAN_LIMIT + 1 );
+				if ( strlen( $all ) > self::SCAN_LIMIT || preg_match( $inner_active, $all ) || ( $document && 'bin' === $code && str_starts_with( $inner, self::CFB ) ) ) {
+					$found = $entry;
+					break;
+				}
+			}
 			if ( $document && ( in_array( $code, self::DOCUMENT_PARTS, true ) || ( '' === $code && 'markup' === $kind ) ) ) {
 				// A page or part of the document itself: fine, as long as nothing in it runs.
 				$page = (string) $zip->getFromIndex( $i, 4194304 ); // The whole page, up to 4 MB.

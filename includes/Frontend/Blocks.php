@@ -2701,7 +2701,13 @@ final class Blocks {
 	private function account_addresses( \WP_User $user ): void {
 		// read_customer(), not the raw record: an unconfirmed guest record's addresses stay hidden.
 		$customer = zestcart()->accounts->read_customer( $user );
-		$values   = array();
+		if ( empty( $customer['claimed'] ) ) {
+			// Nothing can be saved to the record until the account's address is confirmed (the
+			// banner above offers to send the link again).
+			echo '<p class="zc-notice">' . esc_html__( 'Confirm your email address to save addresses here. Open the link we sent you; your account page can send it again.', 'zestcart' ) . '</p>';
+			return;
+		}
+		$values = array();
 		foreach ( array( 'billing', 'shipping' ) as $type ) {
 			foreach ( array( 'first_name', 'last_name', 'company', 'line1', 'line2', 'city', 'state', 'postcode', 'country', 'phone' ) as $f ) {
 				$values[ "book_$type.$f" ] = (string) ( $customer[ $type ][ $f ] ?? '' );

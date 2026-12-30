@@ -1,26 +1,28 @@
-=== ZestCart ===
+=== ZestCart – Ecommerce Store & Checkout ===
 Contributors: zestcart
 Tags: ecommerce, shop, store, cart, checkout
 Requires at least: 6.7
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 0.1.20
+Stable tag: 0.1.23
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Fast, clean e-commerce for WordPress. Everything a normal store needs is built in and free.
+A fast, clean ecommerce plugin for WordPress: products, cart, checkout, payments and subscriptions, built in and free.
 
 == Description ==
 
-ZestCart is an online store for WordPress that stays fast and simple. Its data lives in its own tables, the storefront loads almost no JavaScript, and nothing loads on pages that aren't part of your shop.
+ZestCart is an ecommerce plugin that turns WordPress into an online store and stays fast and simple. Its data lives in its own tables, the storefront loads almost no JavaScript, and nothing loads on pages that aren't part of your shop.
 
-The features other store plugins sell as paid add-ons are built in, free:
+[Website](https://zestcart.io/) | [Documentation](https://zestcart.io/docs/) | [Add-ons](https://zestcart.io/add-ons/) | [Themes](https://zestcart.io/themes/)
+
+What a store needs is built in, free, including features often sold as paid add-ons, such as subscriptions, multi-currency, PDF invoices and abandoned cart emails:
 
 * **Products** – simple, variable (sizes, colours, with their own SKU, price and stock; options you set up once and reuse), digital downloads with expiring links, and external products. Categories, tags, reviews with star ratings, images and galleries, descriptions written in the WordPress editor, and quantity limits (minimum, maximum per order, sold in packs) with a minimum or maximum order for the store.
 * **Cart and checkout** – a slide-out cart, one-page checkout, guest checkout, your own checkout fields.
 * **Payments** – Cash on Delivery, Bank Transfer, Stripe, PayPal and Razorpay.
 * **Subscriptions** – trials, sign-up fees, renewals by saved card or emailed pay link, pause and cancel from My account.
-* **Shipping and tax** – zones by country, state and postcode; flat rate, free over an amount, local pickup and weight-based rates; tax rate tables.
+* **Shipping and tax** – zones by country, state and postcode; flat rate (with extra cost per item or shipping class), free over an amount and local pickup; tax rate tables.
 * **Coupons** – percentage, fixed cart and fixed product, with limits and expiry.
 * **Multi-currency** – show and charge in several currencies, with daily exchange rates.
 * **PDF invoices and packing slips**, attached to emails and in My account.
@@ -34,11 +36,11 @@ Setup takes a few minutes: a short guided start (every step can be skipped), the
 
 = Built for developers =
 
-Actions and filters at every step of cart, checkout, orders and stock; a REST API; payment and shipping provider interfaces; and add-ons that use the same admin components, so they look like part of ZestCart. Make one with `wp zestcart make extension my-addon`.
+Actions and filters at every step of cart, checkout, orders and stock; a REST API; payment and shipping provider interfaces; and add-ons that use the same admin components, so they look like part of ZestCart. See the [developer documentation](https://zestcart.io/docs/developers/).
 
 = Add-ons and themes =
 
-Add-ons and themes for ZestCart, free and paid, are on zestcart.io: payment providers, imports, wishlists, size guides, marketing and more. Download one as a zip and upload it under Plugins → Add New Plugin. Or install the free ZestCart Add-on Manager from zestcart.io, and ZestCart → Plugins and Themes install and update them in one click with your zestcart.io licence key.
+Add-ons and themes for ZestCart, free and paid, are on [zestcart.io](https://zestcart.io/add-ons/): payment providers, imports, wishlists, size guides, marketing and more. Download one as a zip and upload it under Plugins → Add New Plugin. Or install the free ZestCart Add-on Manager from zestcart.io, and ZestCart → Plugins and Themes install and update them in one click with your zestcart.io licence key.
 
 ZestCart itself works fully without any add-on.
 
@@ -58,7 +60,7 @@ ZestCart creates its Shop, Cart, Checkout and My account pages for you. They wor
 
 = Can I move my WooCommerce store? =
 
-Yes. Install the free Import from WooCommerce add-on from zestcart.io on your WooCommerce site. It copies products, customers, orders, coupons and reviews, keeps your old links working, and leaves WooCommerce's data untouched.
+Yes. Install the free Import from WooCommerce add-on from [zestcart.io](https://zestcart.io/add-ons/) on your WooCommerce site. It copies products, customers, orders, coupons and reviews, keeps your old links working, and leaves WooCommerce's data untouched.
 
 = Does ZestCart contact other servers? =
 
@@ -66,7 +68,7 @@ Only for features you switch on: see External services below. ZestCart has no tr
 
 = Does it work with classic themes and page builders? =
 
-Yes. Every store block is also a shortcode, such as [zestcart_cart], [zestcart_checkout], [zestcart_my_account], [zestcart_products category="shirts"] and [zestcart_add_to_cart sku="MUG-01"]. The full list is in the documentation on zestcart.io.
+Yes. Every store block is also a shortcode, such as [zestcart_cart], [zestcart_checkout], [zestcart_my_account], [zestcart_products category="shirts"] and [zestcart_add_to_cart sku="MUG-01"]. The full list is in the [documentation](https://zestcart.io/docs/design/shortcodes/).
 
 = My server runs Nginx. Are private files protected? =
 
@@ -112,7 +114,7 @@ When you or a shop manager adds a tracking number to a shipment, the order page 
 * Delhivery: [Terms](https://www.delhivery.com/terms-and-conditions), [Privacy](https://www.delhivery.com/privacy-policy)
 * DHL: [Terms](https://www.dhl.com/global-en/footer/terms-of-use.html), [Privacy](https://www.dhl.com/global-en/footer/privacy-notice.html)
 * DTDC: [Terms](https://www.dtdc.com/terms/), [Privacy](https://www.dtdc.com/privacy/)
-* Ecom Express (now part of Delhivery): [Terms](https://www.delhivery.com/terms-and-conditions), [Privacy](https://www.ecomexpress.in/privacy-policy)
+* Ecom Express (now part of Delhivery): [Terms](https://www.delhivery.com/terms-and-conditions), [Privacy](https://www.delhivery.com/privacy-policy)
 * FedEx: [Terms](https://www.fedex.com/en-us/terms-of-use.html), [Privacy](https://www.fedex.com/en-us/trust-center/privacy.html)
 * India Post (tracking page on indiapost.gov.in): [Website policy, including terms and privacy](https://www.indiapost.gov.in/website-policy)
 * Royal Mail: [Terms](https://www.royalmail.com/terms-website), [Privacy](https://www.royalmail.com/privacy-notice)
@@ -133,7 +135,31 @@ Product pages can show share buttons (you choose which in ZestCart → Settings)
 * WhatsApp: [Terms](https://www.whatsapp.com/legal/terms-of-service), [Privacy](https://www.whatsapp.com/legal/privacy-policy)
 * Telegram: [Terms](https://telegram.org/tos), [Privacy](https://telegram.org/privacy)
 
+== Screenshots ==
+
+1. The dashboard: sales, orders to send and low stock at a glance.
+2. The shop page, in your own theme.
+3. A product page with stock, quantity and share links.
+4. One-page checkout with the order summary beside it.
+5. Orders, with their payment method and status.
+6. Products, with stock levels and categories.
+
 == Changelog ==
+
+= 0.1.23 =
+* Shop search: a WordPress search on the shop page (/shop/?s=mug), which some themes and page builders send, now shows the matching products instead of a "page not found" error.
+* Readme: links to the website, documentation, add-ons and themes, and a corrected list of shipping methods.
+
+= 0.1.22 =
+* Database: every list of IDs or statuses in a query (product filters, tags, categories, reports, subscriptions, order labels, reviews) is now passed to $wpdb->prepare() with one placeholder per value.
+* Ecom Express (now part of Delhivery): tracking links and the privacy link point to Delhivery, as the old Ecom Express site is gone.
+* The Stripe gateway class is now StripeCheckout (it uses Stripe's hosted Checkout page; no Stripe library is bundled). Its ID and settings are unchanged.
+
+= 0.1.21 =
+* Downloadable files: documents with active content are refused: Office files with macros (macro-enabled types, VBA projects, ActiveX, embedded objects, Excel 4 macro sheets), OpenDocument Basic or scripts, older .doc/.xls/.ppt files holding a VBA project, PDFs with JavaScript, launch actions or attachments, and RTF files with embedded objects. Files inside a ZIP are checked the same way.
+* Courier labels are checked the same way before they are saved. Invoice PDFs are made with JavaScript off.
+* My account: until a new account confirms its email address, it can't save addresses or change the details of a customer record that already used that address, and it sees nothing of that record.
+* Store URLs: when WooCommerce is active (or another plugin uses the same address), products, categories, tags and brands use /item/, /item-category/, /item-tag/ and /item-brand/ instead of /product/, /product-category/, /product-tag/ and /brand/, so WooCommerce's pages keep working. Other stores keep their addresses. The `zestcart_url_bases` filter changes them.
 
 = 0.1.20 =
 * Downloadable files: a file that is code (JavaScript, HTML, SVG, PHP, a program or script) is refused, and so is a ZIP with any such file inside. EPUB and Office files may still hold their own pages, as long as nothing in them runs.
